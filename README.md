@@ -346,10 +346,10 @@ why something happened, not just what. Some lines to recognise:
 
 ## Battlefield 1942 (BF42Radio)
 
-The same source builds `BF42Radio.dll` for Battlefield 1942. Install it the same
-way with `BF42Radio.ini` and `python patch_bf1942.py`. Its relay is `bf42radiod`
-on `game port + 1942` (14567 gives 16509). BF1942 is not the focus of this
-project, and the release ships only the Vietnam build.
+The same source builds `BF42Radio.dll` for Battlefield 1942. It has its own
+page, README and releases at
+[luccawulf/BF42Radio](https://github.com/luccawulf/BF42Radio). This repository's
+releases ship only the Vietnam build.
 
 ---
 
