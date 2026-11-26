@@ -1,0 +1,28 @@
+# Build output (build.bat writes everything here, including the test fixtures
+# test_host.exe generates: Music\, probe.wav, tagged.*, *_test.con)
+/build/
+
+# Compiler leftovers outside build\
+*.obj
+*.pdb
+*.ilk
+*.exp
+*.lib
+!/third_party/opus/opus32.lib
+
+# Runtime files the radio writes next to itself
+*.log
+*.loudness
+Music/
+RadioCache/
+Cache/
+
+# libopus source unpacked for build_opus.bat
+/third_party/opus/opus-*/
+
+# Python
+__pycache__/
+*.pyc
+
+# Patcher backups
+*.preradio.bak

@@ -1,0 +1,76 @@
+# systemd unit for the Battlefield Vietnam radio relay.
+#
+#   sudo cp bfvradiod /usr/local/bin/
+#   sudo cp bfvradiod.service /etc/systemd/system/
+#   sudo systemctl enable --now bfvradiod
+#   journalctl -u bfvradiod -f
+#
+# Independent of bf42radiod in every way -- separate binary, separate port,
+# separate unit -- so restarting one never disturbs the other. They can run side
+# by side on the same box.
+#
+# Edit the port to match your game server: relay = game port + 2004, so the
+# default 15567 gives 17571. Drop -v once it is working; it logs every
+# forwarded update.
+#
+# This talks to nobody but its own UDP port and needs no privileges at all,
+# hence DynamicUser and the sandboxing below.
+
+[Unit]
+Description=BFVRadio relay (Battlefield Vietnam)
+After=network.target
+
+[Service]
+ExecStart=/usr/local/bin/bfvradiod 17571 -v
+Restart=on-failure
+RestartSec=5
+
+DynamicUser=yes
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET
+MemoryDenyWriteExecute=yes
+
+[Install]
+WantedBy=multi-user.target
+
+# ---------------------------------------------------------------------------
+# Announcing tracks to a Discord webhook (-w) needs THREE of the hardening
+# lines below relaxed, because the relay forks curl and curl has to resolve a
+# name and speak TLS:
+#
+#   ExecStart=...  17571 -v -w https://discord.com/api/webhooks/ID/TOKEN -wn "My Server"
+#   RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+#   MemoryDenyWriteExecute=no
+#
+# AF_UNIX and AF_NETLINK are for name resolution -- systemd-resolved and
+# getifaddrs -- not for the webhook itself; without them curl cannot even look
+# discord.com up. MemoryDenyWriteExecute trips some TLS libraries.
+#
+# The webhook URL is a secret: anyone holding it can post to that channel. If
+# you would rather not have it in a world-readable unit file, put it in
+# /etc/bfvradiod.env as WEBHOOK=... , add EnvironmentFile=/etc/bfvradiod.env
+# with mode 0600, and use -w ${WEBHOOK} above.
+#
+# Leave all of this alone if you are not using -w. The defaults are what the
+# relay actually needs: one UDP port and nothing else.
+
+# ---------------------------------------------------------------------------
+# Running this as a PUBLIC relay -- one that players on OTHER servers fall back
+# to by setting FallbackHost in their .ini.
+#
+# Nothing needs to change here to allow it. The relay already keys rooms on the
+# game server each client is playing on, so one daemon carries them all and none
+# of them can hear each other. Two things are worth setting though:
+#
+#   -c 24     cap per room, so one busy server cannot take all 128 slots and
+#             leave everyone else unacknowledged (24 is the default)
+#   drop -v   otherwise every forwarded update is logged, which on a public
+#             relay will fill the journal
+#
+# The table is 128 clients TOTAL across every room. That is the ceiling on a
+# public relay; raise MAX_CLIENTS in bfradiod.c if you outgrow it.
